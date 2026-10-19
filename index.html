@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a2a66">
+  <title>Compras do Mercado</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topo">Compra de hoje</header>
+
+  <main>
+    <input id="busca" type="search" placeholder="O que você está comprando?" autocomplete="off">
+    <ul id="sugestoes" class="sugestoes" hidden></ul>
+
+    <section id="detalhe" hidden>
+      <h2 id="produto-nome"></h2>
+      <div id="historico" class="historico"></div>
+
+      <label id="campo-unidade" hidden>
+        Vendido por
+        <select id="unidade">
+          <option value="un">unidade</option>
+          <option value="kg">kg</option>
+        </select>
+      </label>
+
+      <div class="linha">
+        <label>
+          <span id="rotulo-preco">Preço</span>
+          <input id="preco" inputmode="decimal" placeholder="0,00">
+        </label>
+        <label>
+          Quantidade
+          <input id="quantidade" inputmode="decimal" value="1">
+        </label>
+      </div>
+
+      <div id="veredito" class="veredito neutro">Digite o preço</div>
+      <button id="adicionar" type="button" disabled>Adicionar ao carrinho</button>
+    </section>
+
+    <section>
+      <h3>Carrinho</h3>
+      <ul id="carrinho" class="carrinho"></ul>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <span id="total">0 itens · R$ 0,00</span>
+    <button id="finalizar" type="button" disabled>Finalizar compra</button>
+  </footer>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

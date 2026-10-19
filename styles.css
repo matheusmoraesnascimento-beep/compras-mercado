@@ -1,0 +1,101 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding-bottom: 76px;
+  font: 16px/1.4 system-ui, sans-serif;
+  color: #1c1c1c;
+  background: #f4f6fa;
+}
+
+.topo {
+  background: #0a2a66;
+  color: #fff;
+  padding: 14px 16px;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+main { padding: 12px; max-width: 520px; margin: 0 auto; }
+
+input, select, button { font: inherit; }
+
+input, select {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid #b8c0cf;
+  border-radius: 10px;
+  background: #fff;
+}
+
+label { display: block; font-size: 14px; color: #555; }
+label input, label select { margin-top: 4px; font-size: 18px; }
+
+.linha { display: flex; gap: 10px; margin: 10px 0; }
+.linha label { flex: 1; }
+
+.sugestoes {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  border: 1px solid #d5dae5;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+.sugestoes li { padding: 13px 12px; border-bottom: 1px solid #eef0f5; min-height: 48px; }
+.sugestoes li:last-child { border: 0; }
+.sugestoes li.novo { color: #0a2a66; font-weight: bold; }
+
+h2 { font-size: 17px; margin: 16px 0 8px; }
+h3 { margin: 20px 0 6px; }
+
+.historico { background: #e8eef9; border-radius: 10px; padding: 10px 12px; }
+.historico .linha-hist { display: flex; justify-content: space-between; padding: 2px 0; }
+.historico .resumo { border-top: 1px solid #c8d3ea; margin-top: 6px; padding-top: 6px; font-weight: bold; }
+
+.veredito { border-radius: 10px; padding: 12px; text-align: center; font-weight: bold; margin-bottom: 10px; }
+.veredito.mais-caro { background: #fde2e2; color: #a11; }
+.veredito.mais-barato { background: #dff5e1; color: #175c24; }
+.veredito.igual, .veredito.novo, .veredito.neutro { background: #e6e8ee; color: #444; }
+
+button {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 10px;
+  background: #f5a300;
+  color: #111;
+  font-weight: bold;
+}
+button:disabled { opacity: 0.4; }
+
+.carrinho { list-style: none; margin: 0; padding: 0; }
+.carrinho li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #dde1ea;
+}
+.carrinho .info { flex: 1; font-size: 14px; }
+.carrinho .tag { border-radius: 10px; padding: 2px 8px; font-size: 12px; white-space: nowrap; }
+.carrinho .tag.mais-caro { background: #fde2e2; color: #a11; }
+.carrinho .tag.mais-barato { background: #dff5e1; color: #175c24; }
+.carrinho .tag.igual, .carrinho .tag.novo { background: #e6e8ee; color: #444; }
+.carrinho .remover { width: 44px; min-height: 44px; background: #e6e8ee; }
+
+.rodape {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #0a2a66;
+  color: #fff;
+  font-weight: bold;
+}
+.rodape button { width: auto; padding: 0 16px; }
+.rodape span { flex: 1; }

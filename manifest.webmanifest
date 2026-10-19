@@ -1,0 +1,9 @@
+{
+  "name": "Compras do Mercado",
+  "short_name": "Compras",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fa",
+  "theme_color": "#0a2a66",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
