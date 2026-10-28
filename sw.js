@@ -7,6 +7,8 @@ const ARQUIVOS = [
   'src/logic.js',
   'src/store.js',
   'src/scanner.js',
+  'src/vendor/zxing.js',
+  'src/vendor/ts-custom-error.js',
   'data/compras.json',
   'manifest.webmanifest',
   'icon.svg',
