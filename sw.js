@@ -1,4 +1,4 @@
-const CACHE = 'compras-v1';
+const CACHE = 'compras-v2';
 const ARQUIVOS = [
   './',
   'index.html',
@@ -6,6 +6,7 @@ const ARQUIVOS = [
   'src/app.js',
   'src/logic.js',
   'src/store.js',
+  'src/scanner.js',
   'data/compras.json',
   'manifest.webmanifest',
   'icon.svg',

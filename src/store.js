@@ -35,6 +35,18 @@ export function adicionarAoCarrinho(estado, item) {
   return { ...estado, carrinho: [...carrinho, item] };
 }
 
+export function buscarPorCodigo(estado, codigo) {
+  return estado.produtos.find((p) => p.codigo === codigo) ?? null;
+}
+
+export function vincularCodigo(estado, nome, codigo) {
+  const produtos = estado.produtos.map((p) => {
+    if (p.codigo === codigo && p.nome !== nome) return { ...p, codigo: undefined };
+    return p.nome === nome ? { ...p, codigo } : p;
+  });
+  return { ...estado, produtos };
+}
+
 export function removerDoCarrinho(estado, nome) {
   return { ...estado, carrinho: estado.carrinho.filter((i) => i.nome !== nome) };
 }
@@ -49,8 +61,12 @@ export function finalizarCompra(estado) {
   const produtos = estado.produtos.map((p) => ({ ...p, precos: [...p.precos] }));
   for (const item of estado.carrinho) {
     const existente = produtos.find((p) => p.nome === item.nome);
-    if (existente) existente.precos.push(item.preco);
-    else produtos.push({ nome: item.nome, unidade: item.unidade, precos: [item.preco] });
+    if (existente) {
+      existente.precos.push(item.preco);
+      if (item.codigo) existente.codigo = item.codigo;
+    } else {
+      produtos.push({ nome: item.nome, unidade: item.unidade, precos: [item.preco], codigo: item.codigo });
+    }
   }
   return { produtos, carrinho: [] };
 }

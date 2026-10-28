@@ -8,6 +8,7 @@ import {
   comparar,
   formatarPreco,
   formatarPct,
+  normalizarCodigo,
 } from '../src/logic.js';
 
 test('parsePreco aceita vírgula e ponto', () => {
@@ -87,4 +88,10 @@ test('comparar classifica o preço de hoje contra a última compra', () => {
 test('formatarPreco usa R$ e vírgula', () => {
   assert.equal(formatarPreco(12.98), 'R$ 12,98');
   assert.equal(formatarPreco(5), 'R$ 5,00');
+});
+
+test('normalizarCodigo tira o zero do GTIN-14 e caracteres não numéricos', () => {
+  assert.equal(normalizarCodigo('07891035216206'), '7891035216206');
+  assert.equal(normalizarCodigo('7891035216206'), '7891035216206');
+  assert.equal(normalizarCodigo(' 789-103 '), '789103');
 });

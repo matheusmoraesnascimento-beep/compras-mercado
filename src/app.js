@@ -4,16 +4,20 @@ import {
   estatisticas,
   formatarPct,
   formatarPreco,
+  normalizarCodigo,
   parsePreco,
 } from './logic.js';
 import {
   adicionarAoCarrinho,
+  buscarPorCodigo,
   carregar,
   finalizarCompra,
   removerDoCarrinho,
   salvar,
   totalCarrinho,
+  vincularCodigo,
 } from './store.js';
+import { iniciarScanner } from './scanner.js';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -32,6 +36,11 @@ const el = {
   carrinho: $('carrinho'),
   total: $('total'),
   finalizar: $('finalizar'),
+  escanear: $('escanear'),
+  scanner: $('scanner'),
+  video: $('video'),
+  fecharScanner: $('fechar-scanner'),
+  avisoCodigo: $('aviso-codigo'),
 };
 
 const TEXTO_VEREDITO = {
@@ -44,6 +53,8 @@ const TEXTO_VEREDITO = {
 let estado;
 let selecionado = null;
 let novo = false;
+let codigoPendente = null;
+let pararScanner = null;
 
 const unidadeAtual = () => (novo ? el.unidade.value : selecionado.unidade);
 const ultimaDe = (precos) => (precos.length ? precos[precos.length - 1] : null);
@@ -73,6 +84,7 @@ function mostrarSugestoes() {
 }
 
 function escolher(produto, ehNovo) {
+  if (!codigoPendente) el.avisoCodigo.hidden = true;
   selecionado = produto;
   novo = ehNovo;
   el.sugestoes.hidden = true;
@@ -165,12 +177,17 @@ el.quantidade.addEventListener('input', atualizarVeredito);
 el.unidade.addEventListener('change', mostrarHistorico);
 
 el.adicionar.addEventListener('click', () => {
+  const codigo = codigoPendente ?? undefined;
   estado = adicionarAoCarrinho(estado, {
     nome: selecionado.nome,
     unidade: unidadeAtual(),
     quantidade: parsePreco(el.quantidade.value),
     preco: parsePreco(el.preco.value),
+    codigo,
   });
+  if (codigo && !novo) estado = vincularCodigo(estado, selecionado.nome, codigo);
+  codigoPendente = null;
+  el.avisoCodigo.hidden = true;
   el.detalhe.hidden = true;
   selecionado = null;
   atualizar();
@@ -182,6 +199,38 @@ el.finalizar.addEventListener('click', () => {
   estado = finalizarCompra(estado);
   atualizar();
 });
+
+function fecharScanner() {
+  pararScanner?.();
+  pararScanner = null;
+  el.scanner.hidden = true;
+}
+
+function aoLerCodigo(bruto) {
+  fecharScanner();
+  const codigo = normalizarCodigo(bruto);
+  const produto = buscarPorCodigo(estado, codigo);
+  if (produto) {
+    codigoPendente = null;
+    escolher(produto, false);
+    return;
+  }
+  codigoPendente = codigo;
+  el.avisoCodigo.textContent = `Código ${codigo} ainda não cadastrado. Busque o produto para vincular, ou cadastre um novo.`;
+  el.avisoCodigo.hidden = false;
+  el.busca.focus();
+}
+
+el.escanear.addEventListener('click', async () => {
+  el.scanner.hidden = false;
+  try {
+    pararScanner = await iniciarScanner(el.video, aoLerCodigo);
+  } catch {
+    fecharScanner();
+    alert('Não consegui abrir a câmera. Verifique a permissão e se o site está em HTTPS.');
+  }
+});
+el.fecharScanner.addEventListener('click', fecharScanner);
 
 const compras = await (await fetch('data/compras.json')).json();
 estado = carregar(localStorage, compras);

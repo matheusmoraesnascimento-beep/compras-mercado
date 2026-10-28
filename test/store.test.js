@@ -8,6 +8,8 @@ import {
   removerDoCarrinho,
   totalCarrinho,
   finalizarCompra,
+  buscarPorCodigo,
+  vincularCodigo,
 } from '../src/store.js';
 
 const compras = {
@@ -110,4 +112,27 @@ test('finalizarCompra grava preços no histórico e esvazia o carrinho', () => {
 test('finalizarCompra com carrinho vazio devolve o mesmo estado', () => {
   const estado = estadoInicial(compras);
   assert.equal(finalizarCompra(estado), estado);
+});
+
+test('vincularCodigo associa o código e buscarPorCodigo encontra', () => {
+  let estado = estadoInicial(compras);
+  const nome = estado.produtos[0].nome;
+  estado = vincularCodigo(estado, nome, '123');
+  assert.equal(buscarPorCodigo(estado, '123').nome, nome);
+  assert.equal(buscarPorCodigo(estado, '999'), null);
+});
+
+test('vincularCodigo move o código se já pertencia a outro produto', () => {
+  let estado = estadoInicial(compras);
+  const [a, b] = estado.produtos;
+  estado = vincularCodigo(estado, a.nome, '123');
+  estado = vincularCodigo(estado, b.nome, '123');
+  assert.equal(buscarPorCodigo(estado, '123').nome, b.nome);
+});
+
+test('finalizarCompra grava o código do item no produto', () => {
+  let estado = estadoInicial(compras);
+  estado = adicionarAoCarrinho(estado, { nome: 'VEJA NOVO', unidade: 'un', quantidade: 1, preco: 4, codigo: '789' });
+  const final = finalizarCompra(estado);
+  assert.equal(buscarPorCodigo(final, '789').nome, 'VEJA NOVO');
 });

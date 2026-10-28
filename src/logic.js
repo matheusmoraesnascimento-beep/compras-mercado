@@ -59,3 +59,8 @@ export function formatarPct(pct) {
 export function formatarPreco(valor) {
   return `R$ ${valor.toFixed(2).replace('.', ',')}`;
 }
+
+export function normalizarCodigo(texto) {
+  const digitos = String(texto).replace(/\D/g, '');
+  return digitos.length === 14 && digitos.startsWith('0') ? digitos.slice(1) : digitos;
+}

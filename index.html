@@ -13,7 +13,15 @@
   <header class="topo">Compra de hoje</header>
 
   <main>
-    <input id="busca" type="search" placeholder="O que você está comprando?" autocomplete="off">
+    <div class="busca-linha">
+      <input id="busca" type="search" placeholder="O que você está comprando?" autocomplete="off">
+      <button id="escanear" type="button" class="icone" aria-label="Escanear código de barras">📷</button>
+    </div>
+    <div id="aviso-codigo" class="aviso" hidden></div>
+    <div id="scanner" class="scanner" hidden>
+      <video id="video" playsinline muted></video>
+      <button id="fechar-scanner" type="button">Cancelar</button>
+    </div>
     <ul id="sugestoes" class="sugestoes" hidden></ul>
 
     <section id="detalhe" hidden>
