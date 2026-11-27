@@ -1,4 +1,4 @@
-const CACHE = 'compras-v5';
+const CACHE = 'compras-v6';
 const ARQUIVOS = [
   './',
   'index.html',

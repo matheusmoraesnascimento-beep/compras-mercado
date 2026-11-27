@@ -15,6 +15,7 @@ import {
   carregar,
   criarLista,
   desvincularCodigo,
+  juntarProdutos,
   finalizarLista,
   removerItem,
   salvar,
@@ -361,7 +362,56 @@ function fichaProduto(produto) {
     });
     ficha.append(remover);
   }
+  ficha.append(painelJuntar(produto));
   return ficha;
+}
+
+function painelJuntar(produto) {
+  const painel = document.createElement('div');
+  const abrir = document.createElement('button');
+  abrir.type = 'button';
+  abrir.className = 'perigo';
+  abrir.textContent = 'Juntar com outro produto';
+  const area = document.createElement('div');
+  area.className = 'juntar';
+  area.hidden = true;
+  const dica = document.createElement('p');
+  dica.className = 'contagem';
+  dica.textContent = `Escolha o produto que fica. "${produto.nome}" deixa de existir e o histórico dele passa para o escolhido.`;
+  const campo = document.createElement('input');
+  campo.type = 'search';
+  campo.placeholder = 'Procurar o produto que fica';
+  const opcoes = document.createElement('ul');
+  opcoes.className = 'sugestoes';
+  opcoes.hidden = true;
+  campo.addEventListener('input', () => {
+    const outros = estado.produtos.filter((p) => p.nome !== produto.nome);
+    opcoes.replaceChildren();
+    for (const alvo of buscar(outros, campo.value)) {
+      const li = document.createElement('li');
+      li.textContent = alvo.nome;
+      li.addEventListener('click', () => juntar(produto.nome, alvo.nome));
+      opcoes.append(li);
+    }
+    opcoes.hidden = opcoes.children.length === 0;
+  });
+  abrir.addEventListener('click', () => {
+    area.hidden = !area.hidden;
+    if (!area.hidden) campo.focus();
+  });
+  area.append(dica, campo, opcoes);
+  painel.append(abrir, area);
+  return painel;
+}
+
+function juntar(origem, destino) {
+  if (!confirm(`Juntar "${origem}" em "${destino}"?\n\n"${origem}" deixa de existir; o histórico de preços dele passa para "${destino}".`)) return;
+  estado = juntarProdutos(estado, origem, destino);
+  salvar(localStorage, estado);
+  produtoAberto = destino;
+  el.buscaProdutos.value = '';
+  desenharProdutos();
+  el.listaProdutos.querySelector('.ficha')?.scrollIntoView({ block: 'center' });
 }
 
 function vincularManual(nome, bruto) {

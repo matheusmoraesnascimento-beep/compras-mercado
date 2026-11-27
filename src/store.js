@@ -76,6 +76,23 @@ export function desvincularCodigo(estado, nome) {
   return { ...estado, produtos };
 }
 
+export function juntarProdutos(estado, origem, destino) {
+  const de = estado.produtos.find((p) => p.nome === origem);
+  if (!de || origem === destino || !estado.produtos.some((p) => p.nome === destino)) return estado;
+  const produtos = estado.produtos
+    .filter((p) => p.nome !== origem)
+    .map((p) => {
+      if (p.nome !== destino) return p;
+      const codigo = p.codigo ?? de.codigo;
+      return { ...p, precos: [...de.precos, ...p.precos], ...(codigo && { codigo }) };
+    });
+  const listas = estado.listas.map((l) => ({
+    ...l,
+    itens: l.itens.map((i) => (i.nome === origem ? { ...i, nome: destino } : i)),
+  }));
+  return { produtos, listas };
+}
+
 export function totalLista(lista) {
   const total = lista.itens.reduce((soma, i) => soma + i.preco * i.quantidade, 0);
   return Number(total.toFixed(2));

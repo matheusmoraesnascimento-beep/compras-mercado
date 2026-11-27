@@ -134,3 +134,4 @@ button:disabled { opacity: 0.4; }
 .produtos .codigo-linha input { flex: 1; }
 .produtos .codigo-linha button { width: auto; padding: 0 14px; }
 .produtos .ficha .perigo { background: #e6e8ee; margin-top: 8px; }
+.produtos .juntar { margin-top: 8px; }

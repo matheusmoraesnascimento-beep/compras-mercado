@@ -12,6 +12,7 @@ import {
   buscarPorCodigo,
   vincularCodigo,
   desvincularCodigo,
+  juntarProdutos,
 } from '../src/store.js';
 
 const compras = {
@@ -165,4 +166,39 @@ test('desvincularCodigo remove o código só do produto indicado', () => {
   assert.equal(buscarPorCodigo(estado, '123'), null);
   assert.equal(buscarPorCodigo(estado, '456').nome, b.nome);
   assert.equal('codigo' in estado.produtos.find((p) => p.nome === a.nome), false);
+});
+
+const bancoParaJuntar = () => ({
+  produtos: [
+    { nome: 'ACUCAR JOIA', unidade: 'un', precos: [2.5, 2.8], codigo: '111' },
+    { nome: 'AÇÚCAR JÓIA 1kg', unidade: 'un', precos: [2.97] },
+    { nome: 'LEITE', unidade: 'un', precos: [5] },
+  ],
+  listas: [
+    { id: 'a', nome: 'A', criadaEm: null, finalizadaEm: null, itens: [{ nome: 'ACUCAR JOIA', unidade: 'un', quantidade: 1, preco: 3 }] },
+  ],
+});
+
+test('juntarProdutos passa histórico e código da origem para o destino e remove a origem', () => {
+  const estado = juntarProdutos(bancoParaJuntar(), 'ACUCAR JOIA', 'AÇÚCAR JÓIA 1kg');
+  assert.deepEqual(estado.produtos.map((p) => p.nome), ['AÇÚCAR JÓIA 1kg', 'LEITE']);
+  assert.deepEqual(estado.produtos[0], { nome: 'AÇÚCAR JÓIA 1kg', unidade: 'un', precos: [2.5, 2.8, 2.97], codigo: '111' });
+});
+
+test('juntarProdutos mantém o código do destino quando ele já tem um', () => {
+  const banco = bancoParaJuntar();
+  banco.produtos[1].codigo = '222';
+  const estado = juntarProdutos(banco, 'ACUCAR JOIA', 'AÇÚCAR JÓIA 1kg');
+  assert.equal(estado.produtos[0].codigo, '222');
+});
+
+test('juntarProdutos renomeia os itens das listas para o destino', () => {
+  const estado = juntarProdutos(bancoParaJuntar(), 'ACUCAR JOIA', 'AÇÚCAR JÓIA 1kg');
+  assert.equal(estado.listas[0].itens[0].nome, 'AÇÚCAR JÓIA 1kg');
+});
+
+test('juntarProdutos ignora origem igual ao destino ou inexistente', () => {
+  const banco = bancoParaJuntar();
+  assert.equal(juntarProdutos(banco, 'LEITE', 'LEITE'), banco);
+  assert.equal(juntarProdutos(banco, 'NADA', 'LEITE'), banco);
 });
