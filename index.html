@@ -10,9 +10,26 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topo">Compra de hoje</header>
+  <header class="topo">
+    <button id="voltar" type="button" class="voltar" aria-label="Voltar para as listas" hidden>‹</button>
+    <span id="titulo">Minhas listas</span>
+  </header>
 
-  <main>
+  <main id="inicio">
+    <div class="nova-lista">
+      <input id="nome-lista" type="text" placeholder="Nome da lista" autocomplete="off">
+      <button id="criar-lista" type="button">Nova lista</button>
+    </div>
+    <p id="sem-listas" class="vazio">Nenhuma lista ainda. Crie a primeira acima.</p>
+    <h3 id="titulo-abertas">Abertas</h3>
+    <ul id="listas-abertas" class="listas"></ul>
+    <h3 id="titulo-concluidas">Concluídas</h3>
+    <ul id="listas-concluidas" class="listas"></ul>
+  </main>
+
+  <main id="tela-lista" hidden>
+    <p id="aviso-concluida" class="aviso" hidden></p>
+    <div id="edicao">
     <div class="busca-linha">
       <input id="busca" type="search" placeholder="O que você está comprando?" autocomplete="off">
       <button id="escanear" type="button" class="icone" aria-label="Escanear código de barras">📷</button>
@@ -48,16 +65,17 @@
       </div>
 
       <div id="veredito" class="veredito neutro">Digite o preço</div>
-      <button id="adicionar" type="button" disabled>Adicionar ao carrinho</button>
+      <button id="adicionar" type="button" disabled>Adicionar à lista</button>
     </section>
+    </div>
 
     <section>
-      <h3>Carrinho</h3>
+      <h3>Itens</h3>
       <ul id="carrinho" class="carrinho"></ul>
     </section>
   </main>
 
-  <footer class="rodape">
+  <footer id="rodape" class="rodape" hidden>
     <span id="total">0 itens · R$ 0,00</span>
     <button id="finalizar" type="button" disabled>Finalizar compra</button>
   </footer>

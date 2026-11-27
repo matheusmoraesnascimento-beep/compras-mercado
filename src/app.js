@@ -9,13 +9,14 @@ import {
   precoUnitario,
 } from './logic.js';
 import {
-  adicionarAoCarrinho,
+  adicionarItem,
   buscarPorCodigo,
   carregar,
-  finalizarCompra,
-  removerDoCarrinho,
+  criarLista,
+  finalizarLista,
+  removerItem,
   salvar,
-  totalCarrinho,
+  totalLista,
   vincularCodigo,
 } from './store.js';
 import { iniciarScanner } from './scanner.js';
@@ -42,6 +43,20 @@ const el = {
   video: $('video'),
   fecharScanner: $('fechar-scanner'),
   avisoCodigo: $('aviso-codigo'),
+  titulo: $('titulo'),
+  voltar: $('voltar'),
+  inicio: $('inicio'),
+  telaLista: $('tela-lista'),
+  rodape: $('rodape'),
+  edicao: $('edicao'),
+  avisoConcluida: $('aviso-concluida'),
+  nomeLista: $('nome-lista'),
+  criarLista: $('criar-lista'),
+  semListas: $('sem-listas'),
+  tituloAbertas: $('titulo-abertas'),
+  listasAbertas: $('listas-abertas'),
+  tituloConcluidas: $('titulo-concluidas'),
+  listasConcluidas: $('listas-concluidas'),
 };
 
 const TEXTO_VEREDITO = {
@@ -57,6 +72,11 @@ let novo = false;
 let codigoPendente = null;
 let totalEtiqueta = null;
 let pararScanner = null;
+let listaAtual = null;
+
+const lista = () => estado.listas.find((l) => l.id === listaAtual);
+const dataCurta = (iso) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+const contarItens = (n) => `${n} ${n === 1 ? 'item' : 'itens'}`;
 
 const unidadeAtual = () => (novo ? el.unidade.value : selecionado.unidade);
 const ultimaDe = (precos) => (precos.length ? precos[precos.length - 1] : null);
@@ -163,11 +183,15 @@ function atualizarVeredito() {
   el.veredito.textContent = TEXTO_VEREDITO[status](pct);
 }
 
-function desenharCarrinho() {
+function desenharItens() {
+  const atual = lista();
+  const concluida = Boolean(atual.finalizadaEm);
   el.carrinho.replaceChildren();
-  for (const item of estado.carrinho) {
+  for (const item of atual.itens) {
     const produto = estado.produtos.find((p) => p.nome === item.nome);
-    const { status, pct } = comparar(item.preco, produto ? ultimaDe(produto.precos) : null);
+    const precos = produto ? produto.precos : [];
+    const anterior = concluida ? precos[precos.lastIndexOf(item.preco) - 1] ?? null : ultimaDe(precos);
+    const { status, pct } = comparar(item.preco, anterior);
     const li = document.createElement('li');
     const info = document.createElement('div');
     info.className = 'info';
@@ -175,25 +199,82 @@ function desenharCarrinho() {
     const tag = document.createElement('span');
     tag.className = `tag ${status}`;
     tag.textContent = pct === null ? 'novo' : status === 'igual' ? 'igual' : formatarPct(pct);
-    const remover = document.createElement('button');
-    remover.className = 'remover';
-    remover.textContent = '×';
-    remover.setAttribute('aria-label', `Remover ${item.nome}`);
-    remover.addEventListener('click', () => {
-      estado = removerDoCarrinho(estado, item.nome);
-      atualizar();
-    });
-    li.append(info, tag, remover);
+    li.append(info, tag);
+    if (!concluida) {
+      const remover = document.createElement('button');
+      remover.className = 'remover';
+      remover.textContent = '×';
+      remover.setAttribute('aria-label', `Remover ${item.nome}`);
+      remover.addEventListener('click', () => {
+        estado = removerItem(estado, listaAtual, item.nome);
+        atualizar();
+      });
+      li.append(remover);
+    }
     el.carrinho.append(li);
   }
-  const n = estado.carrinho.length;
-  el.total.textContent = `${n} ${n === 1 ? 'item' : 'itens'} · ${formatarPreco(totalCarrinho(estado))}`;
-  el.finalizar.disabled = n === 0;
+  el.total.textContent = `${contarItens(atual.itens.length)} · ${formatarPreco(totalLista(atual))}`;
+  el.finalizar.hidden = concluida;
+  el.finalizar.disabled = atual.itens.length === 0;
+  el.edicao.hidden = concluida;
+  el.avisoConcluida.hidden = !concluida;
+  if (concluida) el.avisoConcluida.textContent = `Compra finalizada em ${dataCurta(atual.finalizadaEm)}. Só consulta.`;
+}
+
+function desenharInicio() {
+  const abertas = estado.listas.filter((l) => !l.finalizadaEm);
+  const concluidas = estado.listas.filter((l) => l.finalizadaEm);
+  const preencher = (ul, listas) => {
+    ul.replaceChildren();
+    for (const l of listas) {
+      const li = document.createElement('li');
+      const nome = document.createElement('div');
+      nome.className = 'nome';
+      nome.textContent = l.nome;
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      const quando = l.finalizadaEm ? `finalizada ${dataCurta(l.finalizadaEm)}` : l.criadaEm ? `criada ${dataCurta(l.criadaEm)}` : 'aberta';
+      meta.textContent = `${contarItens(l.itens.length)} · ${formatarPreco(totalLista(l))} · ${quando}`;
+      li.append(nome, meta);
+      li.addEventListener('click', () => abrirLista(l.id));
+      ul.append(li);
+    }
+  };
+  preencher(el.listasAbertas, abertas);
+  preencher(el.listasConcluidas, concluidas);
+  el.semListas.hidden = estado.listas.length > 0;
+  el.tituloAbertas.hidden = abertas.length === 0;
+  el.tituloConcluidas.hidden = concluidas.length === 0;
+}
+
+function mostrarTela(id) {
+  fecharScanner();
+  listaAtual = id;
+  codigoPendente = null;
+  totalEtiqueta = null;
+  selecionado = null;
+  el.detalhe.hidden = true;
+  el.sugestoes.hidden = true;
+  el.avisoCodigo.hidden = true;
+  el.busca.value = '';
+  el.inicio.hidden = id !== null;
+  el.telaLista.hidden = id === null;
+  el.rodape.hidden = id === null;
+  el.voltar.hidden = id === null;
+  el.titulo.textContent = id === null ? 'Minhas listas' : lista().nome;
+  if (id === null) desenharInicio();
+  else desenharItens();
+  window.scrollTo(0, 0);
+}
+
+function abrirLista(id) {
+  history.pushState({ lista: id }, '');
+  mostrarTela(id);
 }
 
 function atualizar() {
   salvar(localStorage, estado);
-  desenharCarrinho();
+  desenharItens();
 }
 
 el.busca.addEventListener('input', mostrarSugestoes);
@@ -209,7 +290,7 @@ el.unidade.addEventListener('change', () => {
 
 el.adicionar.addEventListener('click', () => {
   const codigo = codigoPendente ?? undefined;
-  estado = adicionarAoCarrinho(estado, {
+  estado = adicionarItem(estado, listaAtual, {
     nome: selecionado.nome,
     unidade: unidadeAtual(),
     quantidade: parsePreco(el.quantidade.value),
@@ -228,7 +309,7 @@ el.adicionar.addEventListener('click', () => {
 
 el.finalizar.addEventListener('click', () => {
   if (!confirm('Finalizar a compra e gravar os preços no histórico?')) return;
-  estado = finalizarCompra(estado);
+  estado = finalizarLista(estado, listaAtual, new Date().toISOString());
   atualizar();
 });
 
@@ -269,6 +350,23 @@ el.fecharScanner.addEventListener('click', fecharScanner);
 
 const compras = await (await fetch('data/compras.json')).json();
 estado = carregar(localStorage, compras);
-desenharCarrinho();
+
+el.criarLista.addEventListener('click', () => {
+  const agora = new Date();
+  const nome = el.nomeLista.value.trim() || `Compra ${dataCurta(agora.toISOString())}`;
+  const id = agora.getTime().toString(36);
+  estado = criarLista(estado, { id, nome, criadaEm: agora.toISOString() });
+  salvar(localStorage, estado);
+  el.nomeLista.value = '';
+  abrirLista(id);
+});
+el.voltar.addEventListener('click', () => history.back());
+window.addEventListener('popstate', (evento) => {
+  const id = evento.state?.lista;
+  mostrarTela(id && estado.listas.some((l) => l.id === id) ? id : null);
+});
+
+history.replaceState(null, '');
+mostrarTela(null);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

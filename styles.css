@@ -15,7 +15,11 @@ body {
   padding: 14px 16px;
   font-weight: bold;
   font-size: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
+.topo .voltar { width: 40px; min-height: 40px; background: transparent; color: #fff; font-size: 30px; line-height: 1; padding: 0; }
 
 main { padding: 12px; max-width: 520px; margin: 0 auto; }
 
@@ -108,3 +112,12 @@ button:disabled { opacity: 0.4; }
 .scanner { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: #000; }
 .scanner video { flex: 1; width: 100%; min-height: 0; object-fit: cover; }
 .scanner button { border-radius: 0; }
+
+.nova-lista { display: flex; gap: 8px; }
+.nova-lista input { flex: 1; }
+.nova-lista button { width: auto; padding: 0 16px; }
+.vazio { color: #666; text-align: center; margin: 32px 0; }
+.listas { list-style: none; margin: 0; padding: 0; }
+.listas li { background: #fff; border: 1px solid #d5dae5; border-radius: 10px; padding: 12px; margin-bottom: 8px; min-height: 48px; }
+.listas .nome { font-weight: bold; }
+.listas .meta { font-size: 14px; color: #555; }

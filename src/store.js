@@ -13,26 +13,46 @@ export function estadoInicial(compras) {
       porNome.get(chave).precos.push(precoUnitario(item.total, item.quantidade));
     }
   }
-  return { produtos: [...porNome.values()], carrinho: [] };
+  return { produtos: [...porNome.values()], listas: [] };
 }
 
 export function carregar(storage, compras) {
   try {
     const estado = JSON.parse(storage.getItem(CHAVE));
-    if (Array.isArray(estado?.produtos) && Array.isArray(estado?.carrinho)) return estado;
+    if (Array.isArray(estado?.produtos) && Array.isArray(estado?.listas)) return estado;
+    if (Array.isArray(estado?.produtos) && Array.isArray(estado?.carrinho)) return migrarCarrinho(estado);
   } catch {
     // JSON corrompido: cai nos dados iniciais
   }
   return estadoInicial(compras);
 }
 
+function migrarCarrinho({ produtos, carrinho }) {
+  const listas = carrinho.length
+    ? [{ id: 'migrada', nome: 'Compra de hoje', criadaEm: null, itens: carrinho, finalizadaEm: null }]
+    : [];
+  return { produtos, listas };
+}
+
 export function salvar(storage, estado) {
   storage.setItem(CHAVE, JSON.stringify(estado));
 }
 
-export function adicionarAoCarrinho(estado, item) {
-  const carrinho = estado.carrinho.filter((i) => i.nome !== item.nome);
-  return { ...estado, carrinho: [...carrinho, item] };
+const mudarItens = (estado, id, mudar) => ({
+  ...estado,
+  listas: estado.listas.map((l) => (l.id === id ? { ...l, itens: mudar(l.itens) } : l)),
+});
+
+export function criarLista(estado, { id, nome, criadaEm }) {
+  return { ...estado, listas: [{ id, nome, criadaEm, itens: [], finalizadaEm: null }, ...estado.listas] };
+}
+
+export function adicionarItem(estado, id, item) {
+  return mudarItens(estado, id, (itens) => [...itens.filter((i) => i.nome !== item.nome), item]);
+}
+
+export function removerItem(estado, id, nome) {
+  return mudarItens(estado, id, (itens) => itens.filter((i) => i.nome !== nome));
 }
 
 export function buscarPorCodigo(estado, codigo) {
@@ -47,19 +67,16 @@ export function vincularCodigo(estado, nome, codigo) {
   return { ...estado, produtos };
 }
 
-export function removerDoCarrinho(estado, nome) {
-  return { ...estado, carrinho: estado.carrinho.filter((i) => i.nome !== nome) };
-}
-
-export function totalCarrinho(estado) {
-  const total = estado.carrinho.reduce((soma, i) => soma + i.preco * i.quantidade, 0);
+export function totalLista(lista) {
+  const total = lista.itens.reduce((soma, i) => soma + i.preco * i.quantidade, 0);
   return Number(total.toFixed(2));
 }
 
-export function finalizarCompra(estado) {
-  if (estado.carrinho.length === 0) return estado;
+export function finalizarLista(estado, id, quando) {
+  const lista = estado.listas.find((l) => l.id === id);
+  if (!lista || lista.finalizadaEm || lista.itens.length === 0) return estado;
   const produtos = estado.produtos.map((p) => ({ ...p, precos: [...p.precos] }));
-  for (const item of estado.carrinho) {
+  for (const item of lista.itens) {
     const existente = produtos.find((p) => p.nome === item.nome);
     if (existente) {
       existente.precos.push(item.preco);
@@ -68,5 +85,6 @@ export function finalizarCompra(estado) {
       produtos.push({ nome: item.nome, unidade: item.unidade, precos: [item.preco], codigo: item.codigo });
     }
   }
-  return { produtos, carrinho: [] };
+  const listas = estado.listas.map((l) => (l.id === id ? { ...l, finalizadaEm: quando } : l));
+  return { produtos, listas };
 }
