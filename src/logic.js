@@ -64,3 +64,10 @@ export function normalizarCodigo(texto) {
   const digitos = String(texto).replace(/\D/g, '');
   return digitos.length === 14 && digitos.startsWith('0') ? digitos.slice(1) : digitos;
 }
+
+export function lerEtiqueta(texto) {
+  const codigo = normalizarCodigo(texto);
+  if (codigo.length !== 13 || !codigo.startsWith('2')) return { codigo, preco: null };
+  const centavos = Number(codigo.slice(7, 12));
+  return { codigo: codigo.slice(0, 7), preco: centavos > 0 ? centavos / 100 : null };
+}

@@ -4,8 +4,9 @@ import {
   estatisticas,
   formatarPct,
   formatarPreco,
-  normalizarCodigo,
+  lerEtiqueta,
   parsePreco,
+  precoUnitario,
 } from './logic.js';
 import {
   adicionarAoCarrinho,
@@ -54,6 +55,7 @@ let estado;
 let selecionado = null;
 let novo = false;
 let codigoPendente = null;
+let totalEtiqueta = null;
 let pararScanner = null;
 
 const unidadeAtual = () => (novo ? el.unidade.value : selecionado.unidade);
@@ -70,20 +72,24 @@ function mostrarSugestoes() {
   for (const produto of achados) {
     const li = document.createElement('li');
     li.textContent = produto.nome;
-    li.addEventListener('click', () => escolher(produto, false));
+    li.addEventListener('click', () => escolher(produto, false, etiquetaPendente()));
     el.sugestoes.append(li);
   }
   const cadastrar = document.createElement('li');
   cadastrar.className = 'novo';
   cadastrar.textContent = `Cadastrar novo: ${consulta}`;
   cadastrar.addEventListener('click', () =>
-    escolher({ nome: consulta.toUpperCase(), unidade: 'un', precos: [] }, true),
+    escolher({ nome: consulta.toUpperCase(), unidade: 'un', precos: [] }, true, etiquetaPendente()),
   );
   el.sugestoes.append(cadastrar);
   el.sugestoes.hidden = false;
 }
 
-function escolher(produto, ehNovo) {
+const etiquetaPendente = () => (codigoPendente ? totalEtiqueta : null);
+const textoPreco = (valor) => valor.toFixed(2).replace('.', ',');
+
+function escolher(produto, ehNovo, total = null) {
+  totalEtiqueta = total;
   if (!codigoPendente) el.avisoCodigo.hidden = true;
   selecionado = produto;
   novo = ehNovo;
@@ -96,8 +102,27 @@ function escolher(produto, ehNovo) {
   el.preco.value = '';
   el.quantidade.value = '1';
   mostrarHistorico();
+  aplicarEtiqueta();
+}
+
+function aplicarEtiqueta() {
+  const porKg = unidadeAtual() === 'kg';
+  if (totalEtiqueta !== null && porKg) {
+    el.preco.value = '';
+    el.quantidade.value = '';
+    el.quantidade.placeholder = `peso (etiqueta ${formatarPreco(totalEtiqueta)})`;
+  } else {
+    el.quantidade.placeholder = '';
+    if (totalEtiqueta !== null) el.preco.value = textoPreco(totalEtiqueta);
+  }
   atualizarVeredito();
-  el.preco.focus();
+  (totalEtiqueta !== null && porKg ? el.quantidade : el.preco).focus();
+}
+
+function precoPelaEtiqueta() {
+  const peso = parsePreco(el.quantidade.value);
+  if (totalEtiqueta === null || unidadeAtual() !== 'kg' || peso === null) return;
+  el.preco.value = textoPreco(precoUnitario(totalEtiqueta, peso));
 }
 
 function mostrarHistorico() {
@@ -173,8 +198,14 @@ function atualizar() {
 
 el.busca.addEventListener('input', mostrarSugestoes);
 el.preco.addEventListener('input', atualizarVeredito);
-el.quantidade.addEventListener('input', atualizarVeredito);
-el.unidade.addEventListener('change', mostrarHistorico);
+el.quantidade.addEventListener('input', () => {
+  precoPelaEtiqueta();
+  atualizarVeredito();
+});
+el.unidade.addEventListener('change', () => {
+  mostrarHistorico();
+  aplicarEtiqueta();
+});
 
 el.adicionar.addEventListener('click', () => {
   const codigo = codigoPendente ?? undefined;
@@ -187,6 +218,7 @@ el.adicionar.addEventListener('click', () => {
   });
   if (codigo && !novo) estado = vincularCodigo(estado, selecionado.nome, codigo);
   codigoPendente = null;
+  totalEtiqueta = null;
   el.avisoCodigo.hidden = true;
   el.detalhe.hidden = true;
   selecionado = null;
@@ -208,15 +240,18 @@ function fecharScanner() {
 
 function aoLerCodigo(bruto) {
   fecharScanner();
-  const codigo = normalizarCodigo(bruto);
+  const { codigo, preco } = lerEtiqueta(bruto);
   const produto = buscarPorCodigo(estado, codigo);
   if (produto) {
     codigoPendente = null;
-    escolher(produto, false);
+    escolher(produto, false, preco);
     return;
   }
   codigoPendente = codigo;
-  el.avisoCodigo.textContent = `Código ${codigo} ainda não cadastrado. Busque o produto para vincular, ou cadastre um novo.`;
+  totalEtiqueta = preco;
+  el.detalhe.hidden = true;
+  const etiqueta = preco === null ? '' : ` (etiqueta ${formatarPreco(preco)})`;
+  el.avisoCodigo.textContent = `Código ${codigo}${etiqueta} ainda não cadastrado. Busque o produto para vincular, ou cadastre um novo.`;
   el.avisoCodigo.hidden = false;
   el.busca.focus();
 }

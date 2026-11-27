@@ -9,6 +9,7 @@ import {
   formatarPreco,
   formatarPct,
   normalizarCodigo,
+  lerEtiqueta,
 } from '../src/logic.js';
 
 test('parsePreco aceita vírgula e ponto', () => {
@@ -94,4 +95,19 @@ test('normalizarCodigo tira o zero do GTIN-14 e caracteres não numéricos', () 
   assert.equal(normalizarCodigo('07891035216206'), '7891035216206');
   assert.equal(normalizarCodigo('7891035216206'), '7891035216206');
   assert.equal(normalizarCodigo(' 789-103 '), '789103');
+});
+
+test('lerEtiqueta extrai o preço da etiqueta de balança (código começando com 2)', () => {
+  assert.deepEqual(lerEtiqueta('2001230009735'), { codigo: '2001230', preco: 9.73 });
+  assert.deepEqual(lerEtiqueta('2123456123459'), { codigo: '2123456', preco: 123.45 });
+});
+
+test('lerEtiqueta mantém o código inteiro e sem preço nos produtos comuns', () => {
+  assert.deepEqual(lerEtiqueta('7891035216206'), { codigo: '7891035216206', preco: null });
+  assert.deepEqual(lerEtiqueta('07891035216206'), { codigo: '7891035216206', preco: null });
+  assert.deepEqual(lerEtiqueta('20012300'), { codigo: '20012300', preco: null });
+});
+
+test('lerEtiqueta ignora etiqueta de balança com preço zerado', () => {
+  assert.deepEqual(lerEtiqueta('2001230000000'), { codigo: '2001230', preco: null });
 });
