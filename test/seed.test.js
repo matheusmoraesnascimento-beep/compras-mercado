@@ -9,8 +9,15 @@ const { compras } = JSON.parse(
 const achar = (numero, nome) =>
   compras.find((c) => c.numero === numero).itens.find((i) => i.nome === nome);
 
-test('existem as compras 1 e 2', () => {
-  assert.deepEqual(compras.map((c) => c.numero), [1, 2]);
+test('existem as compras 1, 2 e 3', () => {
+  assert.deepEqual(compras.map((c) => c.numero), [1, 2, 3]);
+});
+
+test('compra 3 (Guanabara 27/10/2026) soma o total do pedido', () => {
+  const { itens } = compras.find((c) => c.numero === 3);
+  const total = itens.reduce((soma, i) => soma + i.total, 0);
+  assert.equal(itens.length, 70);
+  assert.equal(Number(total.toFixed(2)), 997.52);
 });
 
 test('todo item tem nome, quantidade, total e unidade válidos', () => {
