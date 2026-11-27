@@ -67,6 +67,15 @@ export function vincularCodigo(estado, nome, codigo) {
   return { ...estado, produtos };
 }
 
+export function desvincularCodigo(estado, nome) {
+  const produtos = estado.produtos.map((p) => {
+    if (p.nome !== nome) return p;
+    const { codigo, ...resto } = p;
+    return resto;
+  });
+  return { ...estado, produtos };
+}
+
 export function totalLista(lista) {
   const total = lista.itens.reduce((soma, i) => soma + i.preco * i.quantidade, 0);
   return Number(total.toFixed(2));

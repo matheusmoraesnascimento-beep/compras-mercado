@@ -20,11 +20,24 @@
       <input id="nome-lista" type="text" placeholder="Nome da lista" autocomplete="off">
       <button id="criar-lista" type="button">Nova lista</button>
     </div>
+    <button id="abrir-produtos" type="button" class="secundario">📦 Produtos do banco</button>
     <p id="sem-listas" class="vazio">Nenhuma lista ainda. Crie a primeira acima.</p>
     <h3 id="titulo-abertas">Abertas</h3>
     <ul id="listas-abertas" class="listas"></ul>
     <h3 id="titulo-concluidas">Concluídas</h3>
     <ul id="listas-concluidas" class="listas"></ul>
+  </main>
+
+  <main id="tela-produtos" hidden>
+    <input id="busca-produtos" type="search" placeholder="Procurar produto" autocomplete="off">
+    <div id="filtros" class="filtros">
+      <button type="button" data-filtro="todos" class="ativo">Todos</button>
+      <button type="button" data-filtro="com-codigo">Com código</button>
+      <button type="button" data-filtro="sem-codigo">Sem código</button>
+      <button type="button" data-filtro="kg">Por kg</button>
+    </div>
+    <p id="contagem" class="contagem"></p>
+    <ul id="lista-produtos" class="listas produtos"></ul>
   </main>
 
   <main id="tela-lista" hidden>

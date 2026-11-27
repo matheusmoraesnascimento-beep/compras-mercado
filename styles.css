@@ -121,3 +121,16 @@ button:disabled { opacity: 0.4; }
 .listas li { background: #fff; border: 1px solid #d5dae5; border-radius: 10px; padding: 12px; margin-bottom: 8px; min-height: 48px; }
 .listas .nome { font-weight: bold; }
 .listas .meta { font-size: 14px; color: #555; }
+
+.secundario { background: #0a2a66; color: #fff; margin: 12px 0 4px; }
+.filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.filtros button { width: auto; min-height: 40px; padding: 0 12px; border-radius: 20px; background: #e6e8ee; font-weight: normal; white-space: nowrap; }
+.filtros button.ativo { background: #0a2a66; color: #fff; }
+.contagem { font-size: 14px; color: #555; margin: 4px 0 8px; }
+.produtos .abrir { cursor: pointer; }
+.produtos .ficha { margin-top: 10px; border-top: 1px solid #eef0f5; padding-top: 10px; }
+.produtos .ficha .historico { margin-bottom: 10px; }
+.produtos .codigo-linha { display: flex; gap: 8px; margin-top: 8px; }
+.produtos .codigo-linha input { flex: 1; }
+.produtos .codigo-linha button { width: auto; padding: 0 14px; }
+.produtos .ficha .perigo { background: #e6e8ee; margin-top: 8px; }

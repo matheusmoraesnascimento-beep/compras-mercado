@@ -11,6 +11,7 @@ import {
   finalizarLista,
   buscarPorCodigo,
   vincularCodigo,
+  desvincularCodigo,
 } from '../src/store.js';
 
 const compras = {
@@ -153,4 +154,15 @@ test('finalizarLista grava o código do item no produto', () => {
   let estado = adicionarItem(comLista(), 'l1', { nome: 'VEJA NOVO', unidade: 'un', quantidade: 1, preco: 4, codigo: '789' });
   const final = finalizarLista(estado, 'l1', 'x');
   assert.equal(buscarPorCodigo(final, '789').nome, 'VEJA NOVO');
+});
+
+test('desvincularCodigo remove o código só do produto indicado', () => {
+  let estado = estadoInicial(compras);
+  const [a, b] = estado.produtos;
+  estado = vincularCodigo(estado, a.nome, '123');
+  estado = vincularCodigo(estado, b.nome, '456');
+  estado = desvincularCodigo(estado, a.nome);
+  assert.equal(buscarPorCodigo(estado, '123'), null);
+  assert.equal(buscarPorCodigo(estado, '456').nome, b.nome);
+  assert.equal('codigo' in estado.produtos.find((p) => p.nome === a.nome), false);
 });

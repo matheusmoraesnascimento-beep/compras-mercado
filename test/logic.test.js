@@ -10,6 +10,7 @@ import {
   formatarPct,
   normalizarCodigo,
   lerEtiqueta,
+  filtrarProdutos,
 } from '../src/logic.js';
 
 test('parsePreco aceita vírgula e ponto', () => {
@@ -110,4 +111,28 @@ test('lerEtiqueta mantém o código inteiro e sem preço nos produtos comuns', (
 
 test('lerEtiqueta ignora etiqueta de balança com preço zerado', () => {
   assert.deepEqual(lerEtiqueta('2001230000000'), { codigo: '2001230', preco: null });
+});
+
+const CATALOGO = [
+  { nome: 'LEITE PO ITALAC', unidade: 'un', precos: [12], codigo: '789' },
+  { nome: 'ALHO kg', unidade: 'kg', precos: [20] },
+  { nome: 'AÇÚCAR JÓIA', unidade: 'un', precos: [3] },
+];
+const nomes = (lista) => lista.map((p) => p.nome);
+
+test('filtrarProdutos sem busca lista tudo em ordem alfabética', () => {
+  assert.deepEqual(nomes(filtrarProdutos(CATALOGO, '', 'todos')), ['AÇÚCAR JÓIA', 'ALHO kg', 'LEITE PO ITALAC']);
+});
+
+test('filtrarProdutos busca sem acento e sem limite de resultados', () => {
+  assert.deepEqual(nomes(filtrarProdutos(CATALOGO, 'acucar', 'todos')), ['AÇÚCAR JÓIA']);
+  const muitos = Array.from({ length: 30 }, (_, i) => ({ nome: `ARROZ ${i}`, unidade: 'un', precos: [] }));
+  assert.equal(filtrarProdutos(muitos, 'arroz', 'todos').length, 30);
+});
+
+test('filtrarProdutos aplica filtros de código e de kg', () => {
+  assert.deepEqual(nomes(filtrarProdutos(CATALOGO, '', 'com-codigo')), ['LEITE PO ITALAC']);
+  assert.deepEqual(nomes(filtrarProdutos(CATALOGO, '', 'sem-codigo')), ['AÇÚCAR JÓIA', 'ALHO kg']);
+  assert.deepEqual(nomes(filtrarProdutos(CATALOGO, '', 'kg')), ['ALHO kg']);
+  assert.deepEqual(nomes(filtrarProdutos(CATALOGO, 'leite', 'sem-codigo')), []);
 });

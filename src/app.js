@@ -2,6 +2,7 @@ import {
   buscar,
   comparar,
   estatisticas,
+  filtrarProdutos,
   formatarPct,
   formatarPreco,
   lerEtiqueta,
@@ -13,6 +14,7 @@ import {
   buscarPorCodigo,
   carregar,
   criarLista,
+  desvincularCodigo,
   finalizarLista,
   removerItem,
   salvar,
@@ -57,6 +59,12 @@ const el = {
   listasAbertas: $('listas-abertas'),
   tituloConcluidas: $('titulo-concluidas'),
   listasConcluidas: $('listas-concluidas'),
+  abrirProdutos: $('abrir-produtos'),
+  telaProdutos: $('tela-produtos'),
+  buscaProdutos: $('busca-produtos'),
+  filtros: $('filtros'),
+  contagem: $('contagem'),
+  listaProdutos: $('lista-produtos'),
 };
 
 const TEXTO_VEREDITO = {
@@ -73,6 +81,8 @@ let codigoPendente = null;
 let totalEtiqueta = null;
 let pararScanner = null;
 let listaAtual = null;
+let filtroAtual = 'todos';
+let produtoAberto = null;
 
 const lista = () => estado.listas.find((l) => l.id === listaAtual);
 const dataCurta = (iso) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
@@ -146,12 +156,15 @@ function precoPelaEtiqueta() {
 }
 
 function mostrarHistorico() {
-  el.historico.replaceChildren();
-  const { precos } = selecionado;
-  const stats = estatisticas(precos);
   el.rotuloPreco.textContent = unidadeAtual() === 'kg' ? 'Preço por kg' : 'Preço';
+  preencherHistorico(el.historico, selecionado.precos);
+}
+
+function preencherHistorico(container, precos) {
+  container.replaceChildren();
+  const stats = estatisticas(precos);
   if (!stats) {
-    el.historico.textContent = 'Sem histórico ainda.';
+    container.textContent = 'Sem histórico ainda.';
     return;
   }
   precos
@@ -161,12 +174,12 @@ function mostrarHistorico() {
       const linha = document.createElement('div');
       linha.className = 'linha-hist';
       linha.innerHTML = `<span>Compra ${compra}</span><span>${formatarPreco(preco)}</span>`;
-      el.historico.append(linha);
+      container.append(linha);
     });
   const resumo = document.createElement('div');
   resumo.className = 'resumo';
   resumo.textContent = `Média ${formatarPreco(stats.media)} · Mais barato ${formatarPreco(stats.minimo)}`;
-  el.historico.append(resumo);
+  container.append(resumo);
 }
 
 function atualizarVeredito() {
@@ -243,13 +256,15 @@ function desenharInicio() {
   preencher(el.listasAbertas, abertas);
   preencher(el.listasConcluidas, concluidas);
   el.semListas.hidden = estado.listas.length > 0;
+  el.abrirProdutos.textContent = `📦 Produtos do banco (${estado.produtos.length})`;
   el.tituloAbertas.hidden = abertas.length === 0;
   el.tituloConcluidas.hidden = concluidas.length === 0;
 }
 
-function mostrarTela(id) {
+function mostrarTela(destino) {
   fecharScanner();
-  listaAtual = id;
+  const naLista = destino !== null && destino !== 'produtos';
+  listaAtual = naLista ? destino : null;
   codigoPendente = null;
   totalEtiqueta = null;
   selecionado = null;
@@ -257,19 +272,106 @@ function mostrarTela(id) {
   el.sugestoes.hidden = true;
   el.avisoCodigo.hidden = true;
   el.busca.value = '';
-  el.inicio.hidden = id !== null;
-  el.telaLista.hidden = id === null;
-  el.rodape.hidden = id === null;
-  el.voltar.hidden = id === null;
-  el.titulo.textContent = id === null ? 'Minhas listas' : lista().nome;
-  if (id === null) desenharInicio();
-  else desenharItens();
+  el.inicio.hidden = destino !== null;
+  el.telaLista.hidden = !naLista;
+  el.telaProdutos.hidden = destino !== 'produtos';
+  el.rodape.hidden = !naLista;
+  el.voltar.hidden = destino === null;
+  if (destino === null) {
+    el.titulo.textContent = 'Minhas listas';
+    desenharInicio();
+  } else if (destino === 'produtos') {
+    el.titulo.textContent = 'Produtos do banco';
+    desenharProdutos();
+  } else {
+    el.titulo.textContent = lista().nome;
+    desenharItens();
+  }
   window.scrollTo(0, 0);
 }
 
 function abrirLista(id) {
   history.pushState({ lista: id }, '');
   mostrarTela(id);
+}
+
+function desenharProdutos() {
+  const achados = filtrarProdutos(estado.produtos, el.buscaProdutos.value, filtroAtual);
+  el.contagem.textContent = `${achados.length} de ${estado.produtos.length} produtos`;
+  el.listaProdutos.replaceChildren();
+  for (const produto of achados) {
+    const li = document.createElement('li');
+    const topo = document.createElement('div');
+    topo.className = 'abrir';
+    const nome = document.createElement('div');
+    nome.className = 'nome';
+    nome.textContent = produto.nome;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const ultima = ultimaDe(produto.precos);
+    const preco = ultima === null ? 'sem preço' : `último ${formatarPreco(ultima)}${produto.unidade === 'kg' ? '/kg' : ''}`;
+    meta.textContent = `${preco} · ${produto.codigo ? `código ${produto.codigo}` : 'sem código'}`;
+    topo.append(nome, meta);
+    topo.addEventListener('click', () => {
+      produtoAberto = produtoAberto === produto.nome ? null : produto.nome;
+      desenharProdutos();
+    });
+    li.append(topo);
+    if (produtoAberto === produto.nome) li.append(fichaProduto(produto));
+    el.listaProdutos.append(li);
+  }
+}
+
+function fichaProduto(produto) {
+  const ficha = document.createElement('div');
+  ficha.className = 'ficha';
+  const historico = document.createElement('div');
+  historico.className = 'historico';
+  preencherHistorico(historico, produto.precos);
+  const linha = document.createElement('div');
+  linha.className = 'codigo-linha';
+  const campo = document.createElement('input');
+  campo.inputMode = 'numeric';
+  campo.placeholder = produto.codigo ? 'Trocar código' : 'Digite o código';
+  const vincular = document.createElement('button');
+  vincular.type = 'button';
+  vincular.textContent = 'Vincular';
+  vincular.addEventListener('click', () => vincularManual(produto.nome, campo.value));
+  linha.append(campo, vincular);
+  const ler = document.createElement('button');
+  ler.type = 'button';
+  ler.className = 'secundario';
+  ler.textContent = '📷 Ler código';
+  ler.addEventListener('click', () =>
+    abrirScanner((bruto) => {
+      fecharScanner();
+      vincularManual(produto.nome, bruto);
+    }),
+  );
+  ficha.append(historico, ler, linha);
+  if (produto.codigo) {
+    const remover = document.createElement('button');
+    remover.type = 'button';
+    remover.className = 'perigo';
+    remover.textContent = `Remover código ${produto.codigo}`;
+    remover.addEventListener('click', () => {
+      estado = desvincularCodigo(estado, produto.nome);
+      salvar(localStorage, estado);
+      desenharProdutos();
+    });
+    ficha.append(remover);
+  }
+  return ficha;
+}
+
+function vincularManual(nome, bruto) {
+  const { codigo } = lerEtiqueta(bruto);
+  if (!codigo) return;
+  const dono = buscarPorCodigo(estado, codigo);
+  if (dono && dono.nome !== nome && !confirm(`O código ${codigo} está em "${dono.nome}". Mover para "${nome}"?`)) return;
+  estado = vincularCodigo(estado, nome, codigo);
+  salvar(localStorage, estado);
+  desenharProdutos();
 }
 
 function atualizar() {
@@ -337,15 +439,17 @@ function aoLerCodigo(bruto) {
   el.busca.focus();
 }
 
-el.escanear.addEventListener('click', async () => {
+async function abrirScanner(aoLer) {
   el.scanner.hidden = false;
   try {
-    pararScanner = await iniciarScanner(el.video, aoLerCodigo);
+    pararScanner = await iniciarScanner(el.video, aoLer);
   } catch {
     fecharScanner();
     alert('Não consegui abrir a câmera. Verifique a permissão e se o site está em HTTPS.');
   }
-});
+}
+
+el.escanear.addEventListener('click', () => abrirScanner(aoLerCodigo));
 el.fecharScanner.addEventListener('click', fecharScanner);
 
 const compras = await (await fetch('data/compras.json')).json();
@@ -361,9 +465,26 @@ el.criarLista.addEventListener('click', () => {
   abrirLista(id);
 });
 el.voltar.addEventListener('click', () => history.back());
+el.abrirProdutos.addEventListener('click', () => {
+  history.pushState({ produtos: true }, '');
+  mostrarTela('produtos');
+});
+el.buscaProdutos.addEventListener('input', () => {
+  produtoAberto = null;
+  desenharProdutos();
+});
+el.filtros.addEventListener('click', (evento) => {
+  const botao = evento.target.closest('button[data-filtro]');
+  if (!botao) return;
+  filtroAtual = botao.dataset.filtro;
+  for (const b of el.filtros.children) b.classList.toggle('ativo', b === botao);
+  produtoAberto = null;
+  desenharProdutos();
+});
 window.addEventListener('popstate', (evento) => {
   const id = evento.state?.lista;
-  mostrarTela(id && estado.listas.some((l) => l.id === id) ? id : null);
+  if (evento.state?.produtos) mostrarTela('produtos');
+  else mostrarTela(id && estado.listas.some((l) => l.id === id) ? id : null);
 });
 
 history.replaceState(null, '');

@@ -71,3 +71,17 @@ export function lerEtiqueta(texto) {
   const centavos = Number(codigo.slice(7, 12));
   return { codigo: codigo.slice(0, 7), preco: centavos > 0 ? centavos / 100 : null };
 }
+
+const FILTROS = {
+  todos: () => true,
+  'com-codigo': (p) => Boolean(p.codigo),
+  'sem-codigo': (p) => !p.codigo,
+  kg: (p) => p.unidade === 'kg',
+};
+
+export function filtrarProdutos(produtos, consulta, filtro) {
+  const base = consulta.trim()
+    ? buscar(produtos, consulta, Infinity)
+    : [...produtos].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  return base.filter(FILTROS[filtro]);
+}
